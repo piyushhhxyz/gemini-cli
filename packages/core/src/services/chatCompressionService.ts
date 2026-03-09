@@ -18,6 +18,7 @@ import {
   formatTruncatedToolOutput,
 } from '../utils/fileUtils.js';
 import { debugLogger } from '../utils/debugLogger.js';
+import { hasStringProperty } from '../utils/typeGuards.js';
 import { getInitialChatHistory } from '../utils/environmentContext.js';
 import {
   calculateRequestTokenCount,
@@ -154,18 +155,10 @@ async function truncateHistoryToBudget(
           if (typeof responseObj === 'string') {
             contentStr = responseObj;
           } else if (responseObj && typeof responseObj === 'object') {
-            if (
-              'output' in responseObj &&
-              // eslint-disable-next-line no-restricted-syntax
-              typeof responseObj['output'] === 'string'
-            ) {
-              contentStr = responseObj['output'];
-            } else if (
-              'content' in responseObj &&
-              // eslint-disable-next-line no-restricted-syntax
-              typeof responseObj['content'] === 'string'
-            ) {
-              contentStr = responseObj['content'];
+            if (hasStringProperty(responseObj, 'output')) {
+              contentStr = responseObj.output;
+            } else if (hasStringProperty(responseObj, 'content')) {
+              contentStr = responseObj.content;
             } else {
               contentStr = JSON.stringify(responseObj, null, 2);
             }

@@ -23,6 +23,7 @@ import {
 } from '../../tools/tools.js';
 import { ToolErrorType } from '../../tools/tool-error.js';
 import type { AgentInputs, SubagentActivityEvent } from '../types.js';
+import { hasStringProperty } from '../../utils/typeGuards.js';
 import type { MessageBus } from '../../confirmation-bus/message-bus.js';
 import {
   createBrowserAgentDefinition,
@@ -119,8 +120,7 @@ export class BrowserAgentInvocation extends BaseToolInvocation<
 
         if (
           activity.type === 'THOUGHT_CHUNK' &&
-          // eslint-disable-next-line no-restricted-syntax
-          typeof activity.data['text'] === 'string'
+          hasStringProperty(activity.data, 'text')
         ) {
           updateOutput(`🌐💭 ${activity.data['text']}`);
         }

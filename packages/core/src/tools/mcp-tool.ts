@@ -5,6 +5,7 @@
  */
 
 import { safeJsonStringify } from '../utils/safeJsonStringify.js';
+import { hasStringProperty } from '../utils/typeGuards.js';
 import { debugLogger } from '../utils/debugLogger.js';
 import {
   BaseDeclarativeTool,
@@ -104,12 +105,7 @@ export interface McpToolAnnotation extends Record<string, unknown> {
 export function isMcpToolAnnotation(
   annotation: unknown,
 ): annotation is McpToolAnnotation {
-  return (
-    typeof annotation === 'object' &&
-    annotation !== null &&
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion, no-restricted-syntax
-    typeof (annotation as Record<string, unknown>)['_serverName'] === 'string'
-  );
+  return hasStringProperty(annotation, '_serverName');
 }
 
 type ToolParams = Record<string, unknown>;

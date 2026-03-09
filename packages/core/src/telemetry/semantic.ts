@@ -20,6 +20,7 @@ import {
   type PartUnion,
 } from '@google/genai';
 import { truncateString } from '../utils/textUtils.js';
+import { hasStringProperty } from '../utils/typeGuards.js';
 
 // 160KB limit for the total size of string content in a log entry.
 // The total log entry size limit is 256KB. We leave ~96KB (approx 37%) for JSON overhead (escaping, structure) and other fields.
@@ -63,26 +64,22 @@ function getStringReferences(parts: AnyPart[]): StringReference[] {
         });
       }
     } else if (part instanceof GenericPart) {
-      // eslint-disable-next-line no-restricted-syntax
-      if (part.type === 'executableCode' && typeof part['code'] === 'string') {
+      if (part.type === 'executableCode' && hasStringProperty(part, 'code')) {
+        const p = part;
         refs.push({
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-          get: () => part['code'] as string,
-          set: (val: string) => (part['code'] = val),
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-          len: () => (part['code'] as string).length,
+          get: () => p.code,
+          set: (val: string) => (p['code'] = val),
+          len: () => p.code.length,
         });
       } else if (
         part.type === 'codeExecutionResult' &&
-        // eslint-disable-next-line no-restricted-syntax
-        typeof part['output'] === 'string'
+        hasStringProperty(part, 'output')
       ) {
+        const p = part;
         refs.push({
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-          get: () => part['output'] as string,
-          set: (val: string) => (part['output'] = val),
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-          len: () => (part['output'] as string).length,
+          get: () => p.output,
+          set: (val: string) => (p['output'] = val),
+          len: () => p.output.length,
         });
       }
     }

@@ -10,6 +10,7 @@ import {
   type RenderOptions,
 } from 'ink';
 import { EventEmitter } from 'node:events';
+import { hasStringProperty } from '@google/gemini-cli-core';
 import { Box } from 'ink';
 import type React from 'react';
 import { Terminal } from '@xterm/headless';
@@ -91,14 +92,7 @@ interface InkRenderMetrics extends RenderMetrics {
 function isInkRenderMetrics(
   metrics: RenderMetrics,
 ): metrics is InkRenderMetrics {
-  const m = metrics as Record<string, unknown>;
-  return (
-    typeof m === 'object' &&
-    m !== null &&
-    'output' in m &&
-    // eslint-disable-next-line no-restricted-syntax
-    typeof m['output'] === 'string'
-  );
+  return hasStringProperty(metrics, 'output');
 }
 
 class XtermStdout extends EventEmitter {

@@ -30,6 +30,7 @@ import {
 import type { MessageBus } from '../../confirmation-bus/message-bus.js';
 import type { BrowserManager, McpToolCallResult } from './browserManager.js';
 import { debugLogger } from '../../utils/debugLogger.js';
+import { hasStringProperty } from '../../utils/typeGuards.js';
 
 /**
  * Tool invocation that dispatches to BrowserManager's isolated MCP client.
@@ -356,8 +357,7 @@ class TypeTextDeclarativeTool extends DeclarativeTool<
     params: Record<string, unknown>,
   ): ToolInvocation<Record<string, unknown>, ToolResult> {
     const submitKey =
-      // eslint-disable-next-line no-restricted-syntax
-      typeof params['submitKey'] === 'string' && params['submitKey']
+      hasStringProperty(params, 'submitKey') && params['submitKey']
         ? params['submitKey']
         : undefined;
     return new TypeTextInvocation(

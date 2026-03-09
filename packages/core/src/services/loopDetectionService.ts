@@ -7,6 +7,7 @@
 import type { Content } from '@google/genai';
 import { createHash } from 'node:crypto';
 import { GeminiEventType, type ServerGeminiStreamEvent } from '../core/turn.js';
+import { hasStringProperty, hasNumberProperty } from '../utils/typeGuards.js';
 import {
   logLoopDetected,
   logLoopDetectionDisabled,
@@ -578,16 +579,18 @@ export class LoopDetectionService {
       return { isLoop: false };
     }
 
-    const flashConfidence =
-      // eslint-disable-next-line no-restricted-syntax
-      typeof flashResult['unproductive_state_confidence'] === 'number'
-        ? flashResult['unproductive_state_confidence']
-        : 0;
-    const flashAnalysis =
-      // eslint-disable-next-line no-restricted-syntax
-      typeof flashResult['unproductive_state_analysis'] === 'string'
-        ? flashResult['unproductive_state_analysis']
-        : '';
+    const flashConfidence = hasNumberProperty(
+      flashResult,
+      'unproductive_state_confidence',
+    )
+      ? flashResult.unproductive_state_confidence
+      : 0;
+    const flashAnalysis = hasStringProperty(
+      flashResult,
+      'unproductive_state_analysis',
+    )
+      ? flashResult.unproductive_state_analysis
+      : '';
 
     const doubleCheckModelName =
       this.config.modelConfigService.getResolvedConfig({
@@ -628,18 +631,18 @@ export class LoopDetectionService {
       signal,
     );
 
-    const mainModelConfidence =
-      mainModelResult &&
-      // eslint-disable-next-line no-restricted-syntax
-      typeof mainModelResult['unproductive_state_confidence'] === 'number'
-        ? mainModelResult['unproductive_state_confidence']
-        : 0;
-    const mainModelAnalysis =
-      mainModelResult &&
-      // eslint-disable-next-line no-restricted-syntax
-      typeof mainModelResult['unproductive_state_analysis'] === 'string'
-        ? mainModelResult['unproductive_state_analysis']
-        : undefined;
+    const mainModelConfidence = hasNumberProperty(
+      mainModelResult,
+      'unproductive_state_confidence',
+    )
+      ? mainModelResult.unproductive_state_confidence
+      : 0;
+    const mainModelAnalysis = hasStringProperty(
+      mainModelResult,
+      'unproductive_state_analysis',
+    )
+      ? mainModelResult.unproductive_state_analysis
+      : undefined;
 
     logLlmLoopCheck(
       this.config,
@@ -683,11 +686,7 @@ export class LoopDetectionService {
         role: LlmRole.UTILITY_LOOP_DETECTOR,
       });
 
-      if (
-        result &&
-        // eslint-disable-next-line no-restricted-syntax
-        typeof result['unproductive_state_confidence'] === 'number'
-      ) {
+      if (hasNumberProperty(result, 'unproductive_state_confidence')) {
         return result;
       }
       return null;
