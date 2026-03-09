@@ -45,6 +45,10 @@ const BORDER_WIDTH = 2; // Left and Right border
 const HEADER_HEIGHT = 3; // 2 for border, 1 for header
 const TAB_DISPLAY_HORIZONTAL_PADDING = 4;
 
+// Layout constants from BaseSelectionList
+const RADIO_INDICATOR_WIDTH = 2; // minWidth=2 for the radio bullet column
+const NUMBER_COLUMN_MARGIN = 1; // marginRight=1 on the number column
+
 const formatShellCommandForDisplay = (command: string, maxWidth: number) => {
   const commandFirstLine = command.split('\n')[0];
   return cpLen(commandFirstLine) > maxWidth
@@ -290,30 +294,57 @@ export const BackgroundShellDisplay = ({
   };
 
   const renderProcessList = () => {
-    const maxCommandLength = Math.max(
+    const shellList = Array.from(shells.values());
+    const numberColumnWidth = String(shellList.length).length + 1; // "N." format
+
+    // Compute suffix widths from actual data to avoid hardcoded magic numbers
+    const longestPidSuffix = shellList.reduce(
+      (max, shell) =>
+        Math.max(max, getCachedStringWidth(` (PID: ${shell.pid})`)),
       0,
-      width - BORDER_WIDTH - CONTENT_PADDING_X * 2 - 10,
     );
 
-    const items: Array<RadioSelectItem<number>> = Array.from(
-      shells.values(),
-    ).map((shell, index) => {
-      const truncatedCommand = formatShellCommandForDisplay(
-        shell.command,
-        maxCommandLength,
-      );
-
-      let label = `${index + 1}: ${truncatedCommand} (PID: ${shell.pid})`;
+    const longestExitCodeSuffix = shellList.reduce((max, shell) => {
       if (shell.status === 'exited') {
-        label += ` (Exit Code: ${shell.exitCode})`;
+        return Math.max(
+          max,
+          getCachedStringWidth(` (Exit Code: ${shell.exitCode})`),
+        );
       }
+      return max;
+    }, 0);
 
-      return {
-        key: shell.pid.toString(),
-        value: shell.pid,
-        label,
-      };
-    });
+    const listItemOverhead =
+      RADIO_INDICATOR_WIDTH +
+      numberColumnWidth +
+      NUMBER_COLUMN_MARGIN +
+      longestPidSuffix +
+      longestExitCodeSuffix;
+
+    const maxCommandLength = Math.max(
+      0,
+      width - BORDER_WIDTH - CONTENT_PADDING_X * 2 - listItemOverhead,
+    );
+
+    const items: Array<RadioSelectItem<number>> = shellList.map(
+      (shell, index) => {
+        const truncatedCommand = formatShellCommandForDisplay(
+          shell.command,
+          maxCommandLength,
+        );
+
+        let label = `${index + 1}: ${truncatedCommand} (PID: ${shell.pid})`;
+        if (shell.status === 'exited') {
+          label += ` (Exit Code: ${shell.exitCode})`;
+        }
+
+        return {
+          key: shell.pid.toString(),
+          value: shell.pid,
+          label,
+        };
+      },
+    );
 
     const initialIndex = items.findIndex((item) => item.value === activePid);
 
@@ -334,21 +365,8 @@ export const BackgroundShellDisplay = ({
             }}
             onHighlight={(pid) => setHighlightedPid(pid)}
             isFocused={isFocused}
-            maxItemsToShow={Math.max(1, height - HEADER_HEIGHT - 3)} // Adjust for header
-            renderItem={(
-              item,
-              { isSelected: _isSelected, titleColor: _titleColor },
-            ) => {
-              // Custom render to handle exit code coloring if needed,
-              // or just use default. The default RadioButtonSelect renderer
-              // handles standard label.
-              // But we want to color exit code differently?
-              // The previous implementation colored exit code green/red.
-              // Let's reimplement that.
-
-              // We need access to shell details here.
-              // We can put shell details in the item or lookup.
-              // Lookup from shells map.
+            maxItemsToShow={Math.max(1, height - HEADER_HEIGHT - 3)}
+            renderItem={(item) => {
               const shell = shells.get(item.value);
               if (!shell) return <Text>{item.label}</Text>;
 
@@ -358,7 +376,7 @@ export const BackgroundShellDisplay = ({
               );
 
               return (
-                <Text>
+                <Text wrap="truncate">
                   {truncatedCommand} (PID: {shell.pid})
                   {shell.status === 'exited' ? (
                     <Text
