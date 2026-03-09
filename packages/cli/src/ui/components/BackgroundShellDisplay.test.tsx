@@ -385,6 +385,93 @@ describe('<BackgroundShellDisplay />', () => {
     unmount();
   });
 
+  it('truncates long command names in the process list', async () => {
+    const longShells = new Map<number, BackgroundShell>();
+    const longShell1: BackgroundShell = {
+      pid: 12345,
+      command:
+        'uv run python -m src.economic_planner_agent.runtime.local_server --verbose --debug',
+      output: '',
+      isBinary: false,
+      binaryBytesReceived: 0,
+      status: 'running',
+    };
+    const longShell2: BackgroundShell = {
+      pid: 67890,
+      command:
+        'npm run dev --watch --port=3000 --host=0.0.0.0 --open --mode=development',
+      output: '',
+      isBinary: false,
+      binaryBytesReceived: 0,
+      status: 'running',
+    };
+    longShells.set(longShell1.pid, longShell1);
+    longShells.set(longShell2.pid, longShell2);
+
+    const width = 60;
+    const { lastFrame, waitUntilReady, unmount } = render(
+      <ScrollProvider>
+        <BackgroundShellDisplay
+          shells={longShells}
+          activePid={longShell1.pid}
+          width={width}
+          height={24}
+          isFocused={true}
+          isListOpenProp={true}
+        />
+      </ScrollProvider>,
+      width,
+    );
+    await waitUntilReady();
+
+    expect(lastFrame()).toMatchSnapshot();
+    unmount();
+  });
+
+  it('truncates commands correctly with exited shells and exit codes', async () => {
+    const mixedShells = new Map<number, BackgroundShell>();
+    const runningShell: BackgroundShell = {
+      pid: 42,
+      command:
+        'docker compose up --build --force-recreate --remove-orphans --detach',
+      output: '',
+      isBinary: false,
+      binaryBytesReceived: 0,
+      status: 'running',
+    };
+    const exitedShell: BackgroundShell = {
+      pid: 99999,
+      command:
+        'cargo build --release --target x86_64-unknown-linux-musl --features all',
+      output: '',
+      isBinary: false,
+      binaryBytesReceived: 0,
+      status: 'exited',
+      exitCode: 1,
+    };
+    mixedShells.set(runningShell.pid, runningShell);
+    mixedShells.set(exitedShell.pid, exitedShell);
+
+    const width = 70;
+    const { lastFrame, waitUntilReady, unmount } = render(
+      <ScrollProvider>
+        <BackgroundShellDisplay
+          shells={mixedShells}
+          activePid={runningShell.pid}
+          width={width}
+          height={24}
+          isFocused={true}
+          isListOpenProp={true}
+        />
+      </ScrollProvider>,
+      width,
+    );
+    await waitUntilReady();
+
+    expect(lastFrame()).toMatchSnapshot();
+    unmount();
+  });
+
   it('keeps exit code status color even when selected', async () => {
     const exitedShell: BackgroundShell = {
       pid: 1003,

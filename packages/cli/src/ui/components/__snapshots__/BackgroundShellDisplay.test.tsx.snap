@@ -64,3 +64,35 @@ exports[`<BackgroundShellDisplay /> > scrolls to active shell when list opens 1`
 └──────────────────────────────────────────────────────────────────────────────┘
 "
 `;
+
+exports[`<BackgroundShellDisplay /> > truncates commands correctly with exited shells and exit codes 1`] = `
+"┌────────────────────────────────────────────────────────────────────┐
+│  1: docker compose up      (PID: 42)      Close (Ctrl+B) | Kill    │
+│ --build --force-recreate  (Focused)       (Ctrl+K) | List (Ctrl+L) │
+│ --remove-orphans --deta...                                         │
+│                                                                    │
+│ Select Process (Enter to select, Ctrl+K to kill, Esc to cancel):   │
+│                                                                    │
+│ ● 1. docker compose up --build --fo... (PID: 42)                   │
+│   2. cargo build --release --target... (PID: 99999) (Exit Code: 1) │
+└────────────────────────────────────────────────────────────────────┘
+"
+`;
+
+exports[`<BackgroundShellDisplay /> > truncates long command names in the process list 1`] = `
+"┌──────────────────────────────────────────────────────────┐
+│  1: uv run python - (PID: 12345) Close (Ctrl+B) | Kill   │
+│ src.economic_planne(Focused)     (Ctrl+K) | List         │
+│ _agent.runtime.local             (Ctrl+L)                │
+│ _server --verbose                                        │
+│ --deb...                                                 │
+│                                                          │
+│                                                          │
+│ Select Process (Enter to select, Ctrl+K to kill, Esc to  │
+│ cancel):                                                 │
+│                                                          │
+│ ● 1. uv run python -m src.economic_plann... (PID: 12345) │
+│   2. npm run dev --watch --port=3000 --h... (PID: 67890) │
+└──────────────────────────────────────────────────────────┘
+"
+`;
