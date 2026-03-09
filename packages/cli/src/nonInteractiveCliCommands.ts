@@ -22,10 +22,19 @@ import type { LoadedSettings } from './config/settings.js';
 import type { SessionStatsState } from './ui/contexts/SessionContext.js';
 
 /**
+ * Sentinel value indicating a slash command executed successfully but produced
+ * no prompt to send to the model (e.g., /about, /help, /stats).
+ */
+export const SLASH_COMMAND_HANDLED = Symbol('SLASH_COMMAND_HANDLED');
+
+/**
  * Processes a slash command in a non-interactive environment.
  *
- * @returns A Promise that resolves to `PartListUnion` if a valid command is
- *   found and results in a prompt, or `undefined` otherwise.
+ * @returns A Promise that resolves to:
+ *   - `PartListUnion` if the command produces a prompt to send to the model,
+ *   - `SLASH_COMMAND_HANDLED` if the command executed successfully with no
+ *     prompt (e.g., /about, /help),
+ *   - `undefined` if the input is not a recognized slash command.
  * @throws {FatalInputError} if the command result is not supported in
  *   non-interactive mode.
  */
@@ -34,7 +43,7 @@ export const handleSlashCommand = async (
   abortController: AbortController,
   config: Config,
   settings: LoadedSettings,
-): Promise<PartListUnion | undefined> => {
+): Promise<PartListUnion | typeof SLASH_COMMAND_HANDLED | undefined> => {
   const trimmed = rawQuery.trim();
   if (!trimmed.startsWith('/')) {
     return;
@@ -106,6 +115,11 @@ export const handleSlashCommand = async (
             );
         }
       }
+
+      // Command executed successfully but returned void (e.g., /about, /help,
+      // /stats). Signal that the command was handled so the caller does not
+      // fall through to sending the raw input to the model.
+      return SLASH_COMMAND_HANDLED;
     }
   }
 

@@ -1320,6 +1320,46 @@ describe('runNonInteractive', () => {
     expect(loadersArg[2]).toBe(vi.mocked(FileCommandLoader).mock.instances[0]);
   });
 
+  it('should exit cleanly for void-returning slash commands like /about', async () => {
+    // Simulate a command whose action returns void (e.g., /about, /help, /stats).
+    const mockCommand = {
+      name: 'about',
+      description: 'show about info',
+      action: vi.fn().mockResolvedValue(undefined),
+    };
+    mockGetCommands.mockReturnValue([mockCommand]);
+
+    await runNonInteractive({
+      config: mockConfig,
+      settings: mockSettings,
+      input: '/about',
+      prompt_id: 'prompt-id-about',
+    });
+
+    // The command was handled -- it should NOT fall through to the model.
+    expect(mockGeminiClient.sendMessageStream).not.toHaveBeenCalled();
+  });
+
+  it('should not send void slash command text to the model as a prompt', async () => {
+    // Regression test: previously, void-returning commands like /about caused
+    // the raw input to be sent to the model as a regular prompt.
+    const mockCommand = {
+      name: 'stats',
+      description: 'show stats',
+      action: vi.fn().mockResolvedValue(undefined),
+    };
+    mockGetCommands.mockReturnValue([mockCommand]);
+
+    await runNonInteractive({
+      config: mockConfig,
+      settings: mockSettings,
+      input: '/stats',
+      prompt_id: 'prompt-id-stats',
+    });
+
+    expect(mockGeminiClient.sendMessageStream).not.toHaveBeenCalled();
+  });
+
   it('should allow a normally-excluded tool when --allowed-tools is set', async () => {
     // By default, ShellTool is excluded in non-interactive mode.
     // This test ensures that --allowed-tools overrides this exclusion.
