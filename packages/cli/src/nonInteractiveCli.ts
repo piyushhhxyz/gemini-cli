@@ -36,7 +36,10 @@ import type { Content, Part } from '@google/genai';
 import readline from 'node:readline';
 import stripAnsi from 'strip-ansi';
 
-import { handleSlashCommand } from './nonInteractiveCliCommands.js';
+import {
+  handleSlashCommand,
+  SLASH_COMMAND_HANDLED,
+} from './nonInteractiveCliCommands.js';
 import { ConsolePatcher } from './ui/utils/ConsolePatcher.js';
 import { handleAtCommand } from './ui/hooks/atCommandProcessor.js';
 import {
@@ -246,9 +249,16 @@ export async function runNonInteractive({
           config,
           settings,
         );
+
+        if (slashCommandResult === SLASH_COMMAND_HANDLED) {
+          // Command executed successfully with no prompt to send (e.g.,
+          // /about, /help, /stats). Exit cleanly.
+          return;
+        }
+
         // If a slash command is found and returns a prompt, use it.
         // Otherwise, slashCommandResult falls through to the default prompt
-        // handling.
+        // handling (e.g., unknown slash commands treated as regular input).
         if (slashCommandResult) {
           // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
           query = slashCommandResult as Part[];
