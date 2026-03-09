@@ -34,6 +34,7 @@ import {
   isSubagentProgress,
   EDIT_TOOL_NAMES,
   processRestorableToolCalls,
+  hasStringProperty,
 } from '@google/gemini-cli-core';
 import {
   type ExecutionEventBus,
@@ -829,19 +830,17 @@ export class Task {
   }
 
   private async _handleToolConfirmationPart(part: Part): Promise<boolean> {
+    const data = part.kind === 'data' ? part.data : undefined;
     if (
-      part.kind !== 'data' ||
-      !part.data ||
-      // eslint-disable-next-line no-restricted-syntax
-      typeof part.data['callId'] !== 'string' ||
-      // eslint-disable-next-line no-restricted-syntax
-      typeof part.data['outcome'] !== 'string'
+      !data ||
+      !hasStringProperty(data, 'callId') ||
+      !hasStringProperty(data, 'outcome')
     ) {
       return false;
     }
 
-    const callId = part.data['callId'];
-    const outcomeString = part.data['outcome'];
+    const callId = data.callId;
+    const outcomeString = data.outcome;
     let confirmationOutcome: ToolConfirmationOutcome | undefined;
 
     if (outcomeString === 'proceed_once') {
@@ -889,11 +888,9 @@ export class Task {
 
         // If `edit` tool call, pass updated payload if presesent
         if (confirmationDetails.type === 'edit') {
-          const newContent = part.data['newContent'];
-          const payload =
-            typeof newContent === 'string'
-              ? ({ newContent } as ToolConfirmationPayload)
-              : undefined;
+          const payload = hasStringProperty(data, 'newContent')
+            ? ({ newContent: data.newContent } as ToolConfirmationPayload)
+            : undefined;
           this.skipFinalTrueAfterInlineEdit = !!payload;
           try {
             await confirmationDetails.onConfirm(confirmationOutcome, payload);

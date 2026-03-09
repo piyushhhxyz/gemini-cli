@@ -16,6 +16,7 @@ import * as crypto from 'node:crypto';
 import type * as net from 'node:net';
 import { URL } from 'node:url';
 import { debugLogger } from './debugLogger.js';
+import { hasStringProperty, hasNumberProperty } from './typeGuards.js';
 
 /**
  * Configuration for an OAuth 2.0 Authorization Code flow.
@@ -357,29 +358,19 @@ async function parseTokenEndpointResponse(
   // Try to parse as JSON first, fall back to form-urlencoded
   try {
     const data: unknown = JSON.parse(responseText);
-    if (
-      data &&
-      typeof data === 'object' &&
-      'access_token' in data &&
-      // eslint-disable-next-line no-restricted-syntax
-      typeof (data as Record<string, unknown>)['access_token'] === 'string'
-    ) {
-      const obj = data as Record<string, unknown>;
+    if (hasStringProperty(data, 'access_token')) {
       const result: OAuthTokenResponse = {
-        access_token: String(obj['access_token']),
-        token_type:
-          // eslint-disable-next-line no-restricted-syntax
-          typeof obj['token_type'] === 'string' ? obj['token_type'] : 'Bearer',
-        expires_in:
-          // eslint-disable-next-line no-restricted-syntax
-          typeof obj['expires_in'] === 'number' ? obj['expires_in'] : undefined,
-        refresh_token:
-          // eslint-disable-next-line no-restricted-syntax
-          typeof obj['refresh_token'] === 'string'
-            ? obj['refresh_token']
-            : undefined,
-        // eslint-disable-next-line no-restricted-syntax
-        scope: typeof obj['scope'] === 'string' ? obj['scope'] : undefined,
+        access_token: data.access_token,
+        token_type: hasStringProperty(data, 'token_type')
+          ? data.token_type
+          : 'Bearer',
+        expires_in: hasNumberProperty(data, 'expires_in')
+          ? data.expires_in
+          : undefined,
+        refresh_token: hasStringProperty(data, 'refresh_token')
+          ? data.refresh_token
+          : undefined,
+        scope: hasStringProperty(data, 'scope') ? data.scope : undefined,
       };
       return result;
     }

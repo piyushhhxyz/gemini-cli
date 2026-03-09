@@ -5,6 +5,7 @@
  */
 
 import { FunctionCallingConfigMode } from '@google/genai';
+import { hasStringProperty } from '../utils/typeGuards.js';
 import {
   DefaultHookOutput,
   BeforeToolHookOutput,
@@ -353,11 +354,7 @@ export class HookAggregator {
     }
 
     // Extract additionalContext from various hook types
-    if (
-      'additionalContext' in specific &&
-      // eslint-disable-next-line no-restricted-syntax
-      typeof specific['additionalContext'] === 'string'
-    ) {
+    if (hasStringProperty(specific, 'additionalContext')) {
       contexts.push(specific['additionalContext']);
     }
   }

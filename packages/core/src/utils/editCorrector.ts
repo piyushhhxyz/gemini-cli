@@ -10,6 +10,7 @@ import { promptIdContext } from './promptIdContext.js';
 import { debugLogger } from './debugLogger.js';
 import { LRUCache } from 'mnemonist';
 import { LlmRole } from '../telemetry/types.js';
+import { hasStringProperty } from './typeGuards.js';
 
 const CODE_CORRECTION_SYSTEM_PROMPT = `
 You are an expert code-editing assistant. Your task is to analyze a failed edit attempt and provide a corrected version of the text snippets.
@@ -111,9 +112,7 @@ Return ONLY the corrected string in the specified JSON format with the key 'corr
     });
 
     if (
-      result &&
-      // eslint-disable-next-line no-restricted-syntax
-      typeof result['corrected_string_escaping'] === 'string' &&
+      hasStringProperty(result, 'corrected_string_escaping') &&
       result['corrected_string_escaping'].length > 0
     ) {
       return result['corrected_string_escaping'];

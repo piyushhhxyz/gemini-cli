@@ -7,7 +7,12 @@
 import type { CommandModule } from 'yargs';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { debugLogger, getErrorMessage } from '@google/gemini-cli-core';
+import {
+  debugLogger,
+  getErrorMessage,
+  hasStringProperty,
+  hasNumberProperty,
+} from '@google/gemini-cli-core';
 import { loadSettings, SettingScope } from '../../config/settings.js';
 import { exitCli } from '../utils.js';
 import stripJsonComments from 'strip-json-comments';
@@ -79,8 +84,7 @@ function migrateClaudeHook(claudeHook: unknown): unknown {
     migrated['command'] = hook['command'];
 
     // Replace CLAUDE_PROJECT_DIR with GEMINI_PROJECT_DIR in command
-    // eslint-disable-next-line no-restricted-syntax
-    if (typeof migrated['command'] === 'string') {
+    if (hasStringProperty(migrated, 'command')) {
       migrated['command'] = migrated['command'].replace(
         /\$CLAUDE_PROJECT_DIR/g,
         '$GEMINI_PROJECT_DIR',
@@ -94,8 +98,7 @@ function migrateClaudeHook(claudeHook: unknown): unknown {
   }
 
   // Map timeout field (Claude uses seconds, Gemini uses seconds)
-  // eslint-disable-next-line no-restricted-syntax
-  if ('timeout' in hook && typeof hook['timeout'] === 'number') {
+  if (hasNumberProperty(hook, 'timeout')) {
     migrated['timeout'] = hook['timeout'];
   }
 
@@ -140,11 +143,7 @@ function migrateClaudeHooks(claudeConfig: unknown): Record<string, unknown> {
       const migratedDef: Record<string, unknown> = {};
 
       // Transform matcher
-      if (
-        'matcher' in definition &&
-        // eslint-disable-next-line no-restricted-syntax
-        typeof definition['matcher'] === 'string'
-      ) {
+      if (hasStringProperty(definition, 'matcher')) {
         migratedDef['matcher'] = transformMatcher(definition['matcher']);
       }
 

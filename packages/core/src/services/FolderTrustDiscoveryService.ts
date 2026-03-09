@@ -8,6 +8,7 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import stripJsonComments from 'strip-json-comments';
 import { GEMINI_DIR } from '../utils/paths.js';
+import { hasStringProperty } from '../utils/typeGuards.js';
 import { debugLogger } from '../utils/debugLogger.js';
 import { isNodeError } from '../utils/errors.js';
 
@@ -132,11 +133,7 @@ export class FolderTrustDiscoveryService {
         for (const event of Object.values(hooksConfig)) {
           if (!Array.isArray(event)) continue;
           for (const hook of event) {
-            if (
-              this.isRecord(hook) &&
-              // eslint-disable-next-line no-restricted-syntax
-              typeof hook['command'] === 'string'
-            ) {
+            if (this.isRecord(hook) && hasStringProperty(hook, 'command')) {
               hooks.add(hook['command']);
             }
           }

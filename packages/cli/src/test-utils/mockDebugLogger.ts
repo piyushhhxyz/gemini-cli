@@ -62,13 +62,12 @@ export function mockCoreDebugLogger<T extends Record<string, unknown>>(
   options?: { stripAnsi?: boolean },
 ): T {
   const { emitConsoleLog, debugLogger } = createMockDebugLogger(options);
+  const existingCoreEvents = actual['coreEvents'];
   return {
     ...actual,
     coreEvents: {
-      // eslint-disable-next-line no-restricted-syntax
-      ...(typeof actual['coreEvents'] === 'object' &&
-      actual['coreEvents'] !== null
-        ? actual['coreEvents']
+      ...(typeof existingCoreEvents === 'object' && existingCoreEvents !== null
+        ? existingCoreEvents
         : {}),
       emitConsoleLog,
     },
